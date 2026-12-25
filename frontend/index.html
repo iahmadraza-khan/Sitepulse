@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SitePulse — Live SEO & GEO Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <div class="brand-icon"><i data-lucide="activity"></i></div>
+                    <span class="brand-text">SitePulse</span>
+                </div>
+                <button type="button" class="icon-btn" id="collapse-btn" title="Toggle sidebar">
+                    <i data-lucide="panel-left-close"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-group">
+                    <span class="nav-label">Workspace</span>
+                    <button type="button" class="nav-item active" data-view="overview">
+                        <i data-lucide="layout-grid"></i>
+                        <span>Overview</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="issues">
+                        <i data-lucide="alert-circle"></i>
+                        <span>All Defects</span>
+                    </button>
+                </div>
+
+                <div class="nav-group">
+                    <span class="nav-label">Audit Modules</span>
+                    <button type="button" class="nav-item" data-view="technical">
+                        <i data-lucide="cpu"></i>
+                        <span>Technical SEO</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="on_page">
+                        <i data-lucide="file-text"></i>
+                        <span>On-Page SEO</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="off_page">
+                        <i data-lucide="shield-check"></i>
+                        <span>Off-Page & Trust</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="geo">
+                        <i data-lucide="sparkles"></i>
+                        <span>AI / GEO Analysis</span>
+                    </button>
+                </div>
+
+                <div class="nav-group">
+                    <span class="nav-label">Export Report</span>
+                    <button type="button" class="nav-item" id="nav-download-html">
+                        <i data-lucide="file-down"></i>
+                        <span>HTML / PDF Report</span>
+                    </button>
+                    <button type="button" class="nav-item" id="nav-download-csv">
+                        <i data-lucide="table-2"></i>
+                        <span>Export CSV</span>
+                    </button>
+                    <button type="button" class="nav-item" id="nav-download-json">
+                        <i data-lucide="braces"></i>
+                        <span>Export JSON</span>
+                    </button>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="live-status-pill">
+                    <span class="pulse-dot"></span>
+                    <span>Live Engine Ready</span>
+                </div>
+            </div>
+        </aside>
+
+        <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <div class="breadcrumb">
+                        <span>SitePulse</span>
+                        <i data-lucide="chevron-right"></i>
+                        <strong id="breadcrumb-current">Overview</strong>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="domain-chip" id="topbar-domain" hidden>
+                        <i data-lucide="globe"></i>
+                        <span id="topbar-domain-text"></span>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="top-export-csv" disabled>
+                        <i data-lucide="table-2"></i>
+                        <span>CSV</span>
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" id="top-export-json" disabled>
+                        <i data-lucide="braces"></i>
+                        <span>JSON</span>
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="top-export-html" disabled>
+                        <i data-lucide="download"></i>
+                        <span>Download Report</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="content">
+                <section class="command-hero">
+                    <div class="hero-copy">
+                        <h1>Live SEO & AI-Citation Auditor</h1>
+                        <p>Inspect Technical health, On-Page depth, Trust signals, and GEO readiness in real time—no accounts, no stored history, no paid APIs.</p>
+                    </div>
+                    <form id="audit-form" class="audit-form">
+                        <div class="input-wrap">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="url-input" placeholder="Enter website URL (e.g. urdupoint.com or https://example.com)" required>
+                        </div>
+                        <button type="submit" id="audit-btn" class="btn btn-primary btn-lg">
+                            <i data-lucide="zap"></i>
+                            <span>Run Live Audit</span>
+                        </button>
+                    </form>
+                    <div id="status-bar" class="status-bar" hidden></div>
+                </section>
+
+                <section id="empty-state" class="empty-dashboard">
+                    <div class="empty-icon"><i data-lucide="radar"></i></div>
+                    <h2>Enter any domain to begin</h2>
+                    <p>SitePulse scans the live HTML, crawl files, AI crawler permissions, and structured data to build an interactive report you can export instantly.</p>
+                </section>
+
+                <section id="workspace-content" hidden></section>
+            </main>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
