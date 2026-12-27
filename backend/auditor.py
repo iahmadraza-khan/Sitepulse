@@ -8,7 +8,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; SitePulseBot/1.0; +https://sitepulse.app)"
+    "User-Agent": "Mozilla/5.0 (compatible; SitePulseBot/1.0; +https://sitepulse-virid.vercel.app)"
 }
 
 AI_BOTS = ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "Googlebot"]
@@ -51,7 +51,12 @@ async def fetch_crawl_files(client: httpx.AsyncClient, base_url: str) -> dict:
 
     async def safe_get(path: str):
         try:
-            res = await client.get(urljoin(base_url, path), timeout=8.0)
+            res = await client.get(
+                urljoin(base_url, path),
+                headers=HEADERS,
+                follow_redirects=True,
+                timeout=8.0,
+            )
             if res.status_code == 200 and res.text.strip():
                 return res.text
         except Exception:
@@ -67,8 +72,14 @@ async def fetch_crawl_files(client: httpx.AsyncClient, base_url: str) -> dict:
     if robots_txt:
         result["robots_exists"] = True
         result["blocked_bots"] = check_robots_blocks(robots_txt)
+        for line in robots_txt.splitlines():
+            if line.lower().startswith("sitemap:"):
+                result["sitemap_exists"] = True
+                break
+
     if sitemap_xml:
         result["sitemap_exists"] = True
+
     if llms_txt:
         result["llms_txt_exists"] = True
 
