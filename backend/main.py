@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from auditor import run_full_audit
+from backend.auditor import run_full_audit
 from scoring import calculate_scores
 
 load_dotenv()
