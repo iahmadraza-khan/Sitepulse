@@ -1,5 +1,6 @@
 import ipaddress
 import json
+import os
 import socket
 import sqlite3
 import time
@@ -8,6 +9,8 @@ from urllib.parse import urlparse
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.auditor import run_full_audit
@@ -15,7 +18,7 @@ from backend.scoring import calculate_scores
 
 load_dotenv()
 
-DB_PATH = "sitepulse_cache.db"
+DB_PATH = "/tmp/sitepulse_cache.db" if os.environ.get("VERCEL") else "sitepulse_cache.db"
 CACHE_TTL_SECONDS = 86400
 
 
@@ -140,3 +143,11 @@ async def get_history():
             }
         )
     return {"history": history}
+
+
+@app.get("/")
+def serve_frontend():
+    return FileResponse("frontend/index.html")
+
+
+app.mount("/", StaticFiles(directory="frontend"), name="frontend")
