@@ -87,7 +87,7 @@
         <div class="main-area">
             <header class="topbar">
                 <div class="topbar-left">
-                    <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn">
+                    <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu">
                         <i data-lucide="menu"></i>
                     </button>
                     <div class="breadcrumb">
@@ -102,18 +102,20 @@
                         <i data-lucide="globe"></i>
                         <span id="topbar-domain-text"></span>
                     </div>
-                    <button type="button" class="btn btn-outline btn-sm" id="top-export-csv" disabled>
-                        <i data-lucide="table-2"></i>
-                        <span>CSV</span>
-                    </button>
-                    <button type="button" class="btn btn-outline btn-sm" id="top-export-json" disabled>
-                        <i data-lucide="braces"></i>
-                        <span>JSON</span>
-                    </button>
-                    <button type="button" class="btn btn-primary btn-sm" id="top-export-html" disabled>
-                        <i data-lucide="download"></i>
-                        <span>Download Report</span>
-                    </button>
+                    <div class="export-group">
+                        <select id="export-format" class="export-select" aria-label="Export format" disabled>
+                            <option value="html">HTML / PDF</option>
+                            <option value="csv">CSV</option>
+                            <option value="json">JSON</option>
+                        </select>
+                        <button type="button" class="btn btn-primary btn-sm" id="top-export-btn" disabled>
+                            <i data-lucide="download"></i>
+                            <span>Download</span>
+                        </button>
+                    </div>
+                    <button type="button" id="top-export-csv" hidden></button>
+                    <button type="button" id="top-export-json" hidden></button>
+                    <button type="button" id="top-export-html" hidden></button>
                 </div>
             </header>
 
@@ -133,6 +135,12 @@
                             <span>Run Live Audit</span>
                         </button>
                     </form>
+                    <div class="sample-pills">
+                        <span>Try live:</span>
+                        <button type="button" class="pill" data-url="https://example.com">example.com</button>
+                        <button type="button" class="pill" data-url="https://www.wikipedia.org">wikipedia.org</button>
+                        <button type="button" class="pill" data-url="https://github.com">github.com</button>
+                    </div>
                     <div id="status-bar" class="status-bar" hidden></div>
                 </section>
 

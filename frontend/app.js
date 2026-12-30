@@ -20,6 +20,8 @@ const topbarDomain = document.getElementById("topbar-domain");
 const topbarDomainText = document.getElementById("topbar-domain-text");
 const sidebar = document.getElementById("sidebar");
 const sidebarBackdrop = document.getElementById("sidebar-backdrop");
+const exportFormatSelect = document.getElementById("export-format");
+const topExportBtn = document.getElementById("top-export-btn");
 
 let currentAudit = null;
 let activeView = "overview";
@@ -55,7 +57,7 @@ function destroyCharts() {
 }
 
 function setExportEnabled(enabled) {
-    ["top-export-csv", "top-export-json", "top-export-html"].forEach((id) => {
+    ["top-export-csv", "top-export-json", "top-export-html", "export-format", "top-export-btn"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.disabled = !enabled;
     });
@@ -597,60 +599,161 @@ function downloadHtml() {
     const s = currentAudit.scores || {};
     const page = currentAudit.details?.page || {};
     const crawl = currentAudit.details?.crawl_files || {};
+    const ps = currentAudit.details?.pagespeed || {};
+    const blockedBots = crawl.blocked_bots || {};
     const issues = s.issues || [];
-    const rows = issues.map((i) => `
+    const overallTone = getScoreTone(s.overall || 0);
+
+    const highCount = issues.filter((i) => i.severity === "high").length;
+    const medCount = issues.filter((i) => i.severity === "med").length;
+    const lowCount = issues.filter((i) => i.severity === "low").length;
+
+    const botRows = Object.entries(blockedBots).map(([bot, blocked]) => `
         <tr>
-            <td><strong>${escapeHtml(i.title)}</strong><br><small>${escapeHtml(i.desc)}</small></td>
-            <td>${escapeHtml((i.target || "").replace("_", " ").toUpperCase())}</td>
-            <td>${escapeHtml((i.severity || "").toUpperCase())}</td>
-            <td>+${escapeHtml(i.gain)}</td>
+            <td><strong>${escapeHtml(bot)}</strong></td>
+            <td><span class="pill ${blocked ? "pill-high" : "pill-low"}">${blocked ? "Blocked" : "Allowed"}</span></td>
         </tr>
-    `).join("") || `<tr><td colspan="4">No defects found.</td></tr>`;
+    `).join("") || `<tr><td colspan="2">No crawler rules detected.</td></tr>`;
+
+    const issueRows = issues.map((i, idx) => `
+        <tr>
+            <td>${idx + 1}</td>
+            <td>
+                <strong>${escapeHtml(i.title)}</strong>
+                <div class="desc">${escapeHtml(i.desc)}</div>
+            </td>
+            <td>${escapeHtml((i.target || "").replace("_", " ").toUpperCase())}</td>
+            <td><span class="pill pill-${escapeHtml(i.severity || "low")}">${escapeHtml((i.severity || "").toUpperCase())}</span></td>
+            <td style="font-weight:700;color:#156E46;">+${escapeHtml(i.gain)}</td>
+        </tr>
+    `).join("") || `<tr><td colspan="5">No major defects detected.</td></tr>`;
 
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SitePulse Audit Report — ${escapeHtml(currentAudit.url)}</title>
 <style>
-body { font-family: Inter, Arial, sans-serif; color: #0F2119; max-width: 920px; margin: 40px auto; padding: 0 20px; }
-h1 { color: #156E46; margin-bottom: 4px; }
-.meta { color: #3D5247; font-size: 13px; margin-bottom: 24px; }
-.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 24px; }
-.box { border: 1px solid #DCE4DF; border-radius: 10px; padding: 12px; text-align: center; background: #F7F9F8; }
-.box span { display: block; font-size: 12px; color: #3D5247; margin-bottom: 4px; }
-.box strong { font-size: 24px; color: #156E46; }
-.facts { background: #F1F8F4; border: 1px solid #C6E3D2; border-radius: 10px; padding: 14px; font-size: 13px; line-height: 1.7; margin-bottom: 24px; }
-table { width: 100%; border-collapse: collapse; }
-th, td { border: 1px solid #DCE4DF; padding: 10px; text-align: left; font-size: 13px; vertical-align: top; }
-th { background: #E6F4EC; color: #0B3A25; }
+body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0F2119; background: #EEF2F0; margin: 0; padding: 32px 18px; line-height: 1.5; }
+.sheet { max-width: 980px; margin: 0 auto; background: #FFFFFF; border: 1px solid #DCE4DF; border-radius: 16px; padding: 36px 40px; }
+.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 3px solid #156E46; padding-bottom: 18px; margin-bottom: 22px; }
+.brand { font-size: 24px; font-weight: 800; color: #0B3A25; letter-spacing: -0.03em; }
+.subtitle { font-size: 13px; color: #3D5247; margin-top: 2px; }
+.meta { text-align: right; font-size: 12px; color: #6C8075; }
+.url-bar { background: #F1F8F4; border: 1px solid #C6E3D2; border-radius: 10px; padding: 12px 16px; font-size: 13px; color: #0B3A25; margin-bottom: 24px; word-break: break-all; }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 26px; }
+.kpi { border: 1px solid #DCE4DF; border-radius: 12px; padding: 14px; text-align: center; background: #F7F9F8; }
+.kpi.overall { background: linear-gradient(135deg, #0F2119, #156E46); color: #FFFFFF; border-color: #0F2119; }
+.kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85; font-weight: 700; }
+.kpi .val { font-size: 28px; font-weight: 800; margin-top: 4px; }
+.kpi .note { font-size: 11px; margin-top: 4px; opacity: 0.85; }
+h2 { font-size: 16px; color: #0B3A25; border-bottom: 1px solid #DCE4DF; padding-bottom: 6px; margin: 26px 0 12px; }
+.summary-strip { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; font-size: 13px; }
+.summary-strip span { background: #F7F9F8; border: 1px solid #DCE4DF; border-radius: 8px; padding: 6px 12px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+th, td { border: 1px solid #DCE4DF; padding: 10px 12px; text-align: left; vertical-align: top; }
+th { background: #E6F4EC; color: #0B3A25; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+.desc { font-size: 12px; color: #3D5247; margin-top: 3px; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.pill-high { background: #FEE2E2; color: #B91C1C; }
+.pill-med { background: #FEF3C7; color: #B45309; }
+.pill-low { background: #E6F4EC; color: #156E46; }
+.footer { margin-top: 30px; padding-top: 14px; border-top: 1px solid #DCE4DF; font-size: 11.5px; color: #6C8075; text-align: center; }
+@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } .header { flex-direction: column; } .meta { text-align: left; } .sheet { padding: 20px; } }
+@media print { body { background: #FFFFFF; padding: 0; } .sheet { border: none; padding: 0; } }
 </style>
 </head>
 <body>
-<h1>SitePulse SEO & GEO Audit Report</h1>
-<div class="meta">URL: ${escapeHtml(currentAudit.url)} | Generated: ${escapeHtml(new Date().toLocaleString())}</div>
-<div class="grid">
-<div class="box"><span>Overall</span><strong>${escapeHtml(s.overall)}</strong></div>
-<div class="box"><span>Technical</span><strong>${escapeHtml(s.technical)}</strong></div>
-<div class="box"><span>On-Page</span><strong>${escapeHtml(s.on_page)}</strong></div>
-<div class="box"><span>AI / GEO</span><strong>${escapeHtml(s.geo)}</strong></div>
-<div class="box"><span>Off-Page</span><strong>${escapeHtml(s.off_page)}</strong></div>
+<div class="sheet">
+    <div class="header">
+        <div>
+            <div class="brand">SitePulse Audit Report</div>
+            <div class="subtitle">Live Technical SEO, On-Page, Off-Page Trust & AI / GEO Assessment</div>
+        </div>
+        <div class="meta">
+            Generated: ${escapeHtml(new Date().toLocaleString())}<br>
+            sitepulse-virid.vercel.app
+        </div>
+    </div>
+
+    <div class="url-bar"><strong>Audited URL:</strong> ${escapeHtml(currentAudit.url)}</div>
+
+    <div class="kpis">
+        <div class="kpi overall">
+            <div class="lbl">Overall</div>
+            <div class="val">${escapeHtml(s.overall ?? 0)}</div>
+            <div class="note">${escapeHtml(overallTone.label)}</div>
+        </div>
+        <div class="kpi">
+            <div class="lbl">Technical (35%)</div>
+            <div class="val">${escapeHtml(s.technical ?? 0)}</div>
+        </div>
+        <div class="kpi">
+            <div class="lbl">On-Page (30%)</div>
+            <div class="val">${escapeHtml(s.on_page ?? 0)}</div>
+        </div>
+        <div class="kpi">
+            <div class="lbl">AI / GEO (20%)</div>
+            <div class="val">${escapeHtml(s.geo ?? 0)}</div>
+        </div>
+        <div class="kpi">
+            <div class="lbl">Off-Page (15%)</div>
+            <div class="val">${escapeHtml(s.off_page ?? 0)}</div>
+        </div>
+    </div>
+
+    <h2>1. Live Page & Crawl Snapshot</h2>
+    <table>
+        <thead><tr><th>Metric</th><th>Detected Value</th><th>Metric</th><th>Detected Value</th></tr></thead>
+        <tbody>
+            <tr><td>HTTP Status</td><td>${escapeHtml(page.status_code ?? "N/A")}</td><td>HTTPS Enabled</td><td>${page.is_https ? "Yes" : "No"}</td></tr>
+            <tr><td>Server TTFB</td><td>${escapeHtml(page.ttfb_ms || 0)} ms</td><td>Mobile Viewport</td><td>${page.has_viewport ? "Present" : "Missing"}</td></tr>
+            <tr><td>Title Tag (${escapeHtml(page.title_length || 0)} chars)</td><td>${escapeHtml(page.title || "Missing")}</td><td>Meta Desc (${escapeHtml(page.meta_description_length || 0)} chars)</td><td>${escapeHtml(page.meta_description || "Missing")}</td></tr>
+            <tr><td>H1 Heading (${escapeHtml(page.h1_count || 0)})</td><td>${escapeHtml(page.h1_text || "Missing")}</td><td>Word Count</td><td>${escapeHtml(page.word_count || 0)}</td></tr>
+            <tr><td>Images Missing Alt</td><td>${escapeHtml(page.images_missing_alt || 0)} / ${escapeHtml(page.images_total || 0)}</td><td>Canonical Tag</td><td>${escapeHtml(page.canonical || "None")}</td></tr>
+            <tr><td>robots.txt</td><td>${crawl.robots_exists ? "Found" : "Missing"}</td><td>sitemap.xml</td><td>${crawl.sitemap_exists ? "Found" : "Missing"}</td></tr>
+            <tr><td>llms.txt</td><td>${crawl.llms_txt_exists ? "Found" : "Missing"}</td><td>Schema Types</td><td>${escapeHtml((page.schema_types || []).join(", ") || "None")}</td></tr>
+            <tr><td>Internal / External Links</td><td>${escapeHtml(page.internal_links || 0)} / ${escapeHtml(page.external_links || 0)}</td><td>Trust Pages</td><td>${escapeHtml((page.trust_pages || []).join(", ") || "None")}</td></tr>
+        </tbody>
+    </table>
+
+    <h2>2. AI Crawler Access (robots.txt)</h2>
+    <table>
+        <thead><tr><th>AI Crawler Bot</th><th>Status</th></tr></thead>
+        <tbody>${botRows}</tbody>
+    </table>
+
+    <h2>3. Prioritized Defects & Recommended Fixes (${issues.length})</h2>
+    <div class="summary-strip">
+        <span style="color:#B91C1C;">High: ${highCount}</span>
+        <span style="color:#B45309;">Medium: ${medCount}</span>
+        <span style="color:#156E46;">Low: ${lowCount}</span>
+        <span>${ps.available ? `PageSpeed Perf: ${escapeHtml(ps.performance_score)}` : "Local Live Crawl Mode"}</span>
+    </div>
+    <table>
+        <thead><tr><th>#</th><th>Defect & Recommended Fix</th><th>Section</th><th>Severity</th><th>Gain</th></tr></thead>
+        <tbody>${issueRows}</tbody>
+    </table>
+
+    <div class="footer">Generated live by SitePulse — Zero-Login SEO & AI-Citation Auditor. Press Ctrl+P (or Cmd+P) to save as PDF.</div>
 </div>
-<div class="facts">
-<strong>Title (${escapeHtml(page.title_length || 0)} chars):</strong> ${escapeHtml(page.title || "Missing")}<br>
-<strong>Meta Description (${escapeHtml(page.meta_description_length || 0)} chars):</strong> ${escapeHtml(page.meta_description || "Missing")}<br>
-<strong>H1:</strong> ${escapeHtml(page.h1_text || "Missing")} | <strong>Words:</strong> ${escapeHtml(page.word_count || 0)} | <strong>TTFB:</strong> ${escapeHtml(page.ttfb_ms || 0)} ms<br>
-<strong>HTTPS:</strong> ${page.is_https ? "Yes" : "No"} | <strong>robots.txt:</strong> ${crawl.robots_exists ? "Yes" : "No"} | <strong>sitemap.xml:</strong> ${crawl.sitemap_exists ? "Yes" : "No"} | <strong>llms.txt:</strong> ${crawl.llms_txt_exists ? "Yes" : "No"}
-</div>
-<h2>Defects & Recommended Fixes (${issues.length})</h2>
-<table>
-<thead><tr><th>Defect & Fix</th><th>Section</th><th>Severity</th><th>Gain</th></tr></thead>
-<tbody>${rows}</tbody>
-</table>
 </body>
 </html>`;
 
     triggerDownload(html, `sitepulse-report-${getSafeFilename(currentAudit.url)}.html`, "text/html");
+}
+
+function handleDropdownExport() {
+    if (!currentAudit || !exportFormatSelect) return;
+    const format = exportFormatSelect.value;
+    if (format === "csv") {
+        downloadCsv();
+    } else if (format === "json") {
+        downloadJson();
+    } else {
+        downloadHtml();
+    }
 }
 
 async function runAudit(event) {
@@ -712,6 +815,13 @@ document.querySelectorAll(".nav-item[data-view]").forEach((btn) => {
     });
 });
 
+document.querySelectorAll(".sample-pills .pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+        urlInput.value = pill.dataset.url;
+        urlInput.focus();
+    });
+});
+
 document.getElementById("collapse-btn").addEventListener("click", () => {
     sidebar.classList.toggle("collapsed");
 });
@@ -726,6 +836,7 @@ sidebarBackdrop.addEventListener("click", () => {
     sidebarBackdrop.classList.remove("open");
 });
 
+if (topExportBtn) topExportBtn.addEventListener("click", handleDropdownExport);
 document.getElementById("top-export-json").addEventListener("click", downloadJson);
 document.getElementById("top-export-csv").addEventListener("click", downloadCsv);
 document.getElementById("top-export-html").addEventListener("click", downloadHtml);
